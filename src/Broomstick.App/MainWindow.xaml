@@ -1,0 +1,437 @@
+﻿<ui:FluentWindow x:Class="Broomstick.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:vm="clr-namespace:Broomstick.App.ViewModels"
+                 xmlns:controls="clr-namespace:Broomstick.App.Controls"
+                 Title="Broomstick" Height="640" Width="980" MinWidth="760" MinHeight="480"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica">
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </ui:FluentWindow.Resources>
+
+    <Window.DataContext>
+        <vm:MainViewModel />
+    </Window.DataContext>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Broomstick" />
+        <!-- Versão no canto do conteúdo, alinhada à faixa das abas -->
+        <TextBlock Grid.Row="1" Text="{Binding VersionText}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                   Margin="0,10,20,0" Opacity="0.55" FontSize="12" IsHitTestVisible="False" />
+
+        <TabControl Grid.Row="1" Margin="12,0,12,12">
+            <!-- Limpeza de disco -->
+            <TabItem Header="Limpeza" DataContext="{Binding Cleanup}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                        <ui:Button Content="Analisar" Icon="{ui:SymbolIcon Search24}"
+                                   Command="{Binding AnalyzeCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Limpar selecionados" Icon="{ui:SymbolIcon Delete24}"
+                                   Appearance="Primary" Command="{Binding CleanCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Exportar relatório" Icon="{ui:SymbolIcon Save24}"
+                                   ToolTip="Salva em um arquivo de texto a lista do que a última limpeza removeu"
+                                   Command="{Binding ExportReportCommand}" />
+                        <ui:ProgressRing IsIndeterminate="True" Width="20" Height="20" Margin="12,0,0,0"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" AutoGenerateColumns="False"
+                              CanUserAddRows="False" HeadersVisibility="Column" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="" Width="40"
+                                                    Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="Categoria" Binding="{Binding Category}" IsReadOnly="True" Width="110" />
+                            <DataGridTemplateColumn Header="Item" Width="*" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,4">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Description}" Opacity="0.7"
+                                                       TextWrapping="Wrap" FontSize="12" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Arquivos" Binding="{Binding FileCountText}" IsReadOnly="True" Width="90" />
+                            <DataGridTextColumn Header="Tamanho" Binding="{Binding SizeText}" IsReadOnly="True" Width="100" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" Width="160" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Grid.Row="2" Text="{Binding Summary}" Margin="0,12,0,0" FontSize="14" />
+                </Grid>
+            </TabItem>
+
+            <!-- Arquivos duplicados -->
+            <TabItem Header="Duplicados" DataContext="{Binding Duplicates}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Pastas a varrer -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <ui:Button DockPanel.Dock="Right" Content="Adicionar pasta" Icon="{ui:SymbolIcon FolderAdd24}"
+                                   Command="{Binding AddFolderCommand}" VerticalAlignment="Top" />
+                        <ItemsControl ItemsSource="{Binding Folders}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,6,6" Padding="10,2,2,2" CornerRadius="4"
+                                            Background="{DynamicResource ControlFillColorDefaultBrush}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="12" />
+                                            <ui:Button Icon="{ui:SymbolIcon Dismiss16}" Appearance="Transparent" Padding="4"
+                                                       ToolTip="Remover pasta da lista" Margin="4,0,0,0"
+                                                       Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Text="Tamanho mínimo:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox ItemsSource="{Binding MinSizes}" SelectedItem="{Binding SelectedMinSize}"
+                                  Width="110" Margin="0,0,12,0" />
+                        <ui:Button Content="Analisar" Icon="{ui:SymbolIcon Search24}"
+                                   Command="{Binding AnalyzeCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Cancelar" Icon="{ui:SymbolIcon Stop24}"
+                                   Command="{Binding AnalyzeCancelCommand}" Margin="0,0,8,0"
+                                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button Content="Marcar cópias (manter a mais antiga)" Icon="{ui:SymbolIcon CheckboxChecked24}"
+                                   Command="{Binding SelectSuggestedCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Remover marcados" Icon="{ui:SymbolIcon Delete24}"
+                                   Appearance="Primary" Command="{Binding RemoveSelectedCommand}" />
+                        <ui:ProgressRing IsIndeterminate="True" Width="20" Height="20" Margin="12,0,8,0"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding Progress}" VerticalAlignment="Center" Opacity="0.8" />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="2" ItemsSource="{Binding RowsView}" AutoGenerateColumns="False"
+                              CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column"
+                              SelectionMode="Single"
+                              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                              VirtualizingPanel.ScrollUnit="Pixel">
+                        <DataGrid.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name.Header}" FontWeight="SemiBold"
+                                                   Margin="4,10,0,4" Opacity="0.9" />
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </DataGrid.GroupStyle>
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="" Width="40"
+                                                    Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTemplateColumn Header="Arquivo" Width="*" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,2">
+                                            <TextBlock Text="{Binding FileName}" />
+                                            <TextBlock Text="{Binding Folder}" Opacity="0.7" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding File.Path}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Modificado" Binding="{Binding Modified}" IsReadOnly="True" Width="140" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" Width="200" />
+                            <DataGridTemplateColumn Header="" Width="50" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="4"
+                                                   ToolTip="Mostrar no Explorer" Command="{Binding OpenLocationCommand}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Grid.Row="3" Text="{Binding Summary}" Margin="0,12,0,0" FontSize="14" TextWrapping="Wrap" />
+                </Grid>
+            </TabItem>
+
+            <!-- Mapa de ocupação do disco -->
+            <TabItem Header="Mapa de disco" DataContext="{Binding DiskMap}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                        <ComboBox ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedRoot}"
+                                  MinWidth="160" Margin="0,0,8,0" />
+                        <ui:Button Content="Escolher pasta" Icon="{ui:SymbolIcon FolderOpen24}"
+                                   Command="{Binding ChooseFolderCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Analisar" Icon="{ui:SymbolIcon Search24}" Appearance="Primary"
+                                   Command="{Binding AnalyzeCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Cancelar" Icon="{ui:SymbolIcon Stop24}"
+                                   Command="{Binding AnalyzeCancelCommand}" Margin="0,0,8,0"
+                                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                        <ui:ProgressRing IsIndeterminate="True" Width="20" Height="20" Margin="4,0,8,0"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding Progress}" VerticalAlignment="Center" Opacity="0.8" />
+                    </StackPanel>
+
+                    <DockPanel Grid.Row="1" Margin="0,0,0,8">
+                        <ui:Button DockPanel.Dock="Left" Content="Subir" Icon="{ui:SymbolIcon ArrowUp24}"
+                                   Command="{Binding UpCommand}" Margin="0,0,12,0" />
+                        <!-- Legenda: cor = tipo -->
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="#338ced" Margin="0,0,4,0" />
+                            <TextBlock Text="Pasta" Margin="0,0,12,0" FontSize="12" />
+                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="#e76624" Margin="0,0,4,0" />
+                            <TextBlock Text="Arquivo" Margin="0,0,12,0" FontSize="12" />
+                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="#7a7a7a" Margin="0,0,4,0" />
+                            <TextBlock Text="Arquivos menores agrupados" FontSize="12" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Breadcrumb}" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Breadcrumb}" />
+                    </DockPanel>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="360" />
+                        </Grid.ColumnDefinitions>
+
+                        <controls:TreemapControl Root="{Binding Current}" NodeClickCommand="{Binding OpenCommand}"
+                                                 Margin="0,0,8,0" />
+
+                        <!-- Mesma informação em tabela -->
+                        <DataGrid Grid.Column="1" ItemsSource="{Binding Items}" AutoGenerateColumns="False"
+                                  CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column"
+                                  SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Nome" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,2">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Node.Path}" />
+                                                <TextBlock Text="{Binding KindText}" Opacity="0.7" FontSize="11" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Tamanho" Binding="{Binding SizeText}" Width="75" />
+                                <DataGridTextColumn Header="%" Binding="{Binding PercentText}" Width="55" />
+                                <DataGridTemplateColumn Header="" Width="72">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:Button Icon="{ui:SymbolIcon ArrowEnter20}" Appearance="Transparent" Padding="4"
+                                                           ToolTip="Entrar na pasta"
+                                                           Visibility="{Binding IsDirectory, Converter={StaticResource BoolToVis}}"
+                                                           Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                           CommandParameter="{Binding Node}" />
+                                                <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="4"
+                                                           ToolTip="Mostrar no Explorer"
+                                                           Command="{Binding DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                           CommandParameter="{Binding Node}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+
+                    <TextBlock Grid.Row="3" Text="{Binding Summary}" Margin="0,12,0,0" FontSize="14" TextWrapping="Wrap" />
+                </Grid>
+            </TabItem>
+
+            <!-- Programas de inicialização -->
+            <TabItem Header="Inicialização" DataContext="{Binding Startup}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                        <ui:Button Content="Atualizar" Icon="{ui:SymbolIcon ArrowClockwise24}"
+                                   Command="{Binding RefreshCommand}" />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" AutoGenerateColumns="False"
+                              CanUserAddRows="False" HeadersVisibility="Column" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Ativo" Width="70">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ui:ToggleSwitch HorizontalAlignment="Center"
+                                                         IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Programa" Width="*" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,4">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Command}" Opacity="0.7" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Command}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Origem" Binding="{Binding Location}" IsReadOnly="True" Width="190" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" IsReadOnly="True" Width="170" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Grid.Row="2" Text="{Binding Summary}" Margin="0,12,0,0" FontSize="14" TextWrapping="Wrap" />
+                </Grid>
+            </TabItem>
+
+            <!-- Uso de memória por aplicativo -->
+            <TabItem Header="Memória" DataContext="{Binding Memory}"
+                     IsSelected="{Binding IsActive, Mode=OneWayToSource}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:Button Content="Atualizar" Icon="{ui:SymbolIcon ArrowClockwise24}"
+                                   Command="{Binding RefreshCommand}" />
+                        <ProgressBar Grid.Column="1" Margin="16,0,0,0" Height="8" VerticalAlignment="Center"
+                                     Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" />
+                    </Grid>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding ItemsView}" AutoGenerateColumns="False"
+                              CanUserAddRows="False" CanUserSortColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Aplicativo" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,4">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Details}" Opacity="0.7" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Details}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Processos" Binding="{Binding ProcessCount}" Width="90" />
+                            <DataGridTextColumn Header="Memória" Binding="{Binding SizeText}" Width="100" />
+                            <DataGridTemplateColumn Header="% da RAM" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="48" />
+                                            </Grid.ColumnDefinitions>
+                                            <ProgressBar Height="6" Maximum="10" Value="{Binding Percent, Mode=OneWay}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding PercentText}"
+                                                       HorizontalAlignment="Right" FontSize="12" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Grid.Row="2" Text="{Binding Summary}" Margin="0,12,0,0" FontSize="14" TextWrapping="Wrap" />
+                </Grid>
+            </TabItem>
+            <!-- Atualizações de programas (winget) -->
+            <TabItem Header="Atualizações" DataContext="{Binding Updates}">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                        <ui:Button Content="Verificar" Icon="{ui:SymbolIcon Search24}"
+                                   Command="{Binding CheckCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Cancelar" Icon="{ui:SymbolIcon Stop24}"
+                                   Command="{Binding CheckCancelCommand}" Margin="0,0,8,0"
+                                   Visibility="{Binding CheckCommand.IsRunning, Converter={StaticResource BoolToVis}}" />
+                        <ui:Button Content="Marcar / desmarcar todos" Icon="{ui:SymbolIcon CheckboxChecked24}"
+                                   Command="{Binding ToggleAllCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Atualizar selecionados" Icon="{ui:SymbolIcon ArrowDownload24}"
+                                   Appearance="Primary" Command="{Binding UpgradeSelectedCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Parar depois deste" Icon="{ui:SymbolIcon Stop24}"
+                                   Command="{Binding StopCommand}" Margin="0,0,8,0"
+                                   ToolTip="Não interrompe o instalador em andamento; só não inicia os próximos."
+                                   Visibility="{Binding IsUpgrading, Converter={StaticResource BoolToVis}}" />
+                        <ui:ProgressRing IsIndeterminate="True" Width="20" Height="20" Margin="4,0,8,0"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding Progress}" VerticalAlignment="Center" Opacity="0.8" />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" AutoGenerateColumns="False"
+                              CanUserAddRows="False" HeadersVisibility="Column" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="" Width="40"
+                                                    Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTemplateColumn Header="Programa" Width="*" IsReadOnly="True" SortMemberPath="Name">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,4">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Id}" Opacity="0.7" FontSize="12" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Instalada" Binding="{Binding CurrentVersion}" IsReadOnly="True" Width="150" />
+                            <DataGridTextColumn Header="Disponível" Binding="{Binding AvailableVersion}" IsReadOnly="True" Width="150" />
+                            <DataGridTemplateColumn Header="Status" Width="190" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Status}" ToolTip="{Binding Details}"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Grid.Row="2" Text="{Binding Summary}" Margin="0,12,0,0" FontSize="14" TextWrapping="Wrap" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+
+</ui:FluentWindow>

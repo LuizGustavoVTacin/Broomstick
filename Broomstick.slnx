@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Broomstick.App/Broomstick.App.csproj" />
+    <Project Path="src/Broomstick.Core/Broomstick.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Broomstick.Core.Tests/Broomstick.Core.Tests.csproj" />
+  </Folder>
+</Solution>
