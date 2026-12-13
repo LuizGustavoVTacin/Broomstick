@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace Broomstick.Core.Cleanup;
@@ -5,11 +6,27 @@ namespace Broomstick.Core.Cleanup;
 /// <summary>
 /// Remove os arquivos de um <see cref="ScanResult"/>. Arquivos em uso são pulados, não forçados.
 /// Depois, apaga as subpastas que ficaram vazias por causa da limpeza (nunca a pasta raiz do alvo).
+/// Se o programa dono dos arquivos estiver aberto (<see cref="CleanupTarget.ProcessNames"/>), nada é tocado.
 /// </summary>
-public sealed class Cleaner
+/// <param name="isProcessRunning">Diz se há um processo com esse nome; os testes passam um falso.</param>
+public sealed class Cleaner(Func<string, bool>? isProcessRunning = null)
 {
+    private readonly Func<string, bool> _isProcessRunning = isProcessRunning ?? IsRunning;
+
+    /// <summary>True se algum programa que usa os arquivos do alvo está aberto agora.</summary>
+    public bool IsBlocked(CleanupTarget target) => target.ProcessNames?.Any(_isProcessRunning) == true;
+
+    private static bool IsRunning(string name)
+    {
+        var processes = Process.GetProcessesByName(name);
+        foreach (var process in processes) process.Dispose();
+        return processes.Length > 0;
+    }
+
     public CleanResult Clean(ScanResult scan, CancellationToken ct = default)
     {
+        if (IsBlocked(scan.Target)) return new CleanResult(0, 0, [], Blocked: true);
+
         var deleted = new List<ScannedFile>();
         long freed = 0;
         var failed = new List<string>();

@@ -25,6 +25,12 @@ public static class CleanupReport
             var result = entry.Result;
             text.AppendLine();
             text.AppendLine($"== {entry.Scan.Target.Name} ==");
+            if (result.Blocked)
+            {
+                text.AppendLine("Não foi limpo: o programa estava aberto.");
+                continue;
+            }
+
             text.AppendLine(Totals(result.FreedBytes, result.DeletedCount, result.RemovedFolders, result.Failed.Count));
             if (entry.Scan.Target.Mode == DeleteMode.RecycleBin)
                 text.AppendLine("Os arquivos foram enviados para a Lixeira.");

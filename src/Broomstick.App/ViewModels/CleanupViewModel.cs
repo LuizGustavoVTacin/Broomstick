@@ -39,6 +39,8 @@ public partial class CleanupViewModel : ObservableObject
 
     [ObservableProperty] private string _summary = "Clique em Analisar para ver quanto espaço pode ser liberado.";
 
+    private const string OpenStatus = "Programa aberto: feche para limpar";
+
     private bool CanAnalyze() => !IsBusy;
     private bool CanClean() => !IsBusy && HasScan;
     private bool CanExportReport() => !IsBusy && HasReport;
@@ -54,7 +56,7 @@ public partial class CleanupViewModel : ObservableObject
             {
                 item.Status = "Analisando...";
                 item.Scan = await Task.Run(() => _scanner.Scan(item.Target));
-                item.Status = "";
+                item.Status = _cleaner.IsBlocked(item.Target) ? OpenStatus : "";
             }
             HasScan = true;
             var total = Items.Sum(i => i.Scan?.TotalBytes ?? 0);
@@ -69,6 +71,16 @@ public partial class CleanupViewModel : ObservableObject
         var selected = Items.Where(i => i.IsSelected && i.Scan is { Files.Count: > 0 }).ToList();
         if (selected.Count == 0) { Summary = "Nada selecionado para limpar."; return; }
 
+        // Cache de programa aberto não é limpo (ficaria inconsistente): sai da lista antes de confirmar.
+        var open = selected.Where(i => _cleaner.IsBlocked(i.Target)).ToList();
+        foreach (var item in open) item.Status = OpenStatus;
+        selected = selected.Except(open).ToList();
+        if (selected.Count == 0)
+        {
+            Summary = "Nada foi limpo: feche os programas marcados como abertos e clique em Limpar de novo.";
+            return;
+        }
+
         var bytes = selected.Sum(i => i.Scan!.TotalBytes);
         var list = string.Join("\n", selected.Select(i => $"• {i.Name} ({i.SizeText})"));
         if (!Confirm($"Remover {ByteSize.Format(bytes)}?\n\n{list}")) return;
@@ -77,6 +89,7 @@ public partial class CleanupViewModel : ObservableObject
         long freed = 0;
         int failed = 0;
         int folders = 0;
+        int blocked = open.Count;
         var report = new List<CleanupReportEntry>();
         try
         {
@@ -89,6 +102,12 @@ public partial class CleanupViewModel : ObservableObject
                 freed += result.FreedBytes;
                 failed += result.Failed.Count;
                 folders += result.RemovedFolders;
+                if (result.Blocked) // foi aberto entre a confirmação e a limpeza
+                {
+                    blocked++;
+                    item.Status = OpenStatus;
+                    continue;
+                }
                 item.Status = result.Failed.Count > 0
                     ? $"{result.Failed.Count:N0} em uso, pulados"
                     : "Limpo";
@@ -97,7 +116,8 @@ public partial class CleanupViewModel : ObservableObject
             HasScan = false;
             Summary = $"Liberado: {ByteSize.Format(freed)}." +
                       (folders > 0 ? $" {folders:N0} pastas vazias removidas." : "") +
-                      (failed > 0 ? $" {failed:N0} arquivos em uso foram pulados." : "");
+                      (failed > 0 ? $" {failed:N0} arquivos em uso foram pulados." : "") +
+                      (blocked > 0 ? $" {blocked:N0} itens não foram limpos porque o programa está aberto." : "");
         }
         finally
         {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 — 2026-12-13
+- **Correção:** o cache de um navegador (Chrome, Edge, Brave, Firefox) ou do VS Code não é mais limpo enquanto o
+  programa está aberto. Antes, o navegador aberto ficava com o cache pela metade e os sites seguintes abriam sem
+  estilo até serem baixados de novo. Agora o item aparece como "Programa aberto: feche para limpar" e é pulado.
+
 ## 1.1.0 — 2026-12-12
 - **Limpeza:** as subpastas que ficam vazias depois da limpeza também são removidas (nunca a pasta raiz do alvo,
   nem pastas que já estavam vazias, em uso ou que sejam junctions). O resumo informa quantas foram removidas.

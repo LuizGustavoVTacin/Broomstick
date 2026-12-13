@@ -30,13 +30,13 @@ public static class KnownTargets
             "Miniaturas do Explorer; são recriadas ao abrir as pastas. Arquivos em uso são pulados.",
             "Sistema", [Path.Combine(LocalAppData, @"Microsoft\Windows\Explorer")], SearchPattern: "thumbcache_*.db"),
 
-        Chromium("chrome", "Google Chrome", @"Google\Chrome\User Data"),
-        Chromium("edge", "Microsoft Edge", @"Microsoft\Edge\User Data"),
-        Chromium("brave", "Brave", @"BraveSoftware\Brave-Browser\User Data"),
+        Chromium("chrome", "Google Chrome", @"Google\Chrome\User Data", "chrome"),
+        Chromium("edge", "Microsoft Edge", @"Microsoft\Edge\User Data", "msedge"),
+        Chromium("brave", "Brave", @"BraveSoftware\Brave-Browser\User Data", "brave"),
 
         new("firefox", "Cache do Firefox",
-            "Cache de páginas do Firefox (não apaga histórico, senhas nem cookies). Feche o navegador antes.",
-            "Navegadores", FirefoxCacheDirs()),
+            "Cache de páginas do Firefox (não apaga histórico, senhas nem cookies). Só é limpo com o navegador fechado.",
+            "Navegadores", FirefoxCacheDirs(), ProcessNames: ["firefox"]),
 
         // Caches de ferramentas de desenvolvimento: só o que a própria ferramenta baixa ou recalcula sozinha.
         // Ficam desmarcados por padrão porque o próximo build/instalação fica mais lento (baixa tudo de novo).
@@ -68,17 +68,17 @@ public static class KnownTargets
             Path.Combine(UserProfile, @".cargo\registry\cache")),
 
         Dev("vscode", "Cache do VS Code",
-            "Cache de páginas, scripts e GPU do editor (não apaga configurações nem extensões). Feche o VS Code antes.",
+            "Cache de páginas, scripts e GPU do editor (não apaga configurações nem extensões). Só é limpo com o VS Code fechado.",
             Path.Combine(RoamingAppData, @"Code\Cache"),
             Path.Combine(RoamingAppData, @"Code\CachedData"),
             Path.Combine(RoamingAppData, @"Code\Code Cache"),
-            Path.Combine(RoamingAppData, @"Code\GPUCache")),
+            Path.Combine(RoamingAppData, @"Code\GPUCache")) with { ProcessNames = ["Code"] },
     ];
 
     private static CleanupTarget Dev(string id, string name, string description, params string[] paths) =>
         new(id, name, description, "Desenvolvimento", paths, SelectedByDefault: false);
 
-    private static CleanupTarget Chromium(string id, string name, string userDataRelative)
+    private static CleanupTarget Chromium(string id, string name, string userDataRelative, string processName)
     {
         var userData = Path.Combine(LocalAppData, userDataRelative);
         var paths = new List<string>();
@@ -95,8 +95,8 @@ public static class KnownTargets
         }
 
         return new CleanupTarget(id, $"Cache do {name}",
-            "Cache de páginas, scripts e GPU (não apaga histórico, senhas nem cookies). Feche o navegador antes.",
-            "Navegadores", paths);
+            "Cache de páginas, scripts e GPU (não apaga histórico, senhas nem cookies). Só é limpo com o navegador fechado.",
+            "Navegadores", paths, ProcessNames: [processName]);
     }
 
     private static List<string> FirefoxCacheDirs()

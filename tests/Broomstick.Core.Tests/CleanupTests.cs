@@ -91,6 +91,29 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void Clean_TouchesNothing_WhileTheOwningProgramIsOpen()
+    {
+        var file = CreateFile(@"cache\data_1", 100, DateTime.UtcNow);
+        var target = Target() with { ProcessNames = ["navegador"] };
+        var scan = new FolderScanner().Scan(target);
+
+        var open = new Cleaner(name => name == "navegador");
+        var result = open.Clean(scan);
+
+        Assert.True(open.IsBlocked(target));
+        Assert.True(result.Blocked);
+        Assert.Equal(0, result.DeletedCount);
+        Assert.True(File.Exists(file));
+        Assert.Contains("Não foi limpo: o programa estava aberto.",
+            CleanupReport.Format(DateTimeOffset.Now, [new CleanupReportEntry(scan, result)]));
+
+        var closed = new Cleaner(_ => false);
+        Assert.False(closed.IsBlocked(target));
+        Assert.Equal(1, closed.Clean(scan).DeletedCount);
+        Assert.False(File.Exists(file));
+    }
+
+    [Fact]
     public void Report_ListsRemovedAndSkippedFiles_WithTotals()
     {
         var now = DateTime.UtcNow;
@@ -230,6 +253,15 @@ public sealed class KnownTargetsTests
                 Assert.True(Path.IsPathFullyQualified(path), $"{target.Id}: {path}");
                 Assert.True(SafetyGuard.IsAllowedRoot(path), $"{target.Id}: {path}");
             }
+    }
+
+    [Fact]
+    public void BrowserAndEditorCaches_AreOnlyCleanedWhileClosed()
+    {
+        var guarded = KnownTargets.All().Where(t => t.Category == "Navegadores" || t.Id == "vscode").ToList();
+
+        Assert.Equal(5, guarded.Count);
+        Assert.All(guarded, t => Assert.NotEmpty(t.ProcessNames ?? []));
     }
 
     [Fact]
