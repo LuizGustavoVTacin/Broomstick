@@ -14,6 +14,7 @@
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4">
   <img alt="WPF" src="https://img.shields.io/badge/UI-WPF-5C2D91">
+  <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-green"></a>
 </p>
 
 ---
@@ -88,3 +89,7 @@ Para abrir a versão de desenvolvimento: `src\Broomstick.App\bin\Debug\net10.0-w
 
 ## Histórico de versões
 Veja o [CHANGELOG](CHANGELOG.md).
+
+## Licença
+Distribuído sob a licença [MIT](LICENSE): pode usar, copiar, modificar e redistribuir, mantendo o aviso de
+copyright. O software é fornecido "como está", sem garantias.
