@@ -42,6 +42,9 @@
                                    Command="{Binding AnalyzeCommand}" Margin="0,0,8,0" />
                         <ui:Button Content="Limpar selecionados" Icon="{ui:SymbolIcon Delete24}"
                                    Appearance="Primary" Command="{Binding CleanCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Fechar programas abertos" Icon="{ui:SymbolIcon DismissCircle24}"
+                                   ToolTip="Fecha à força os navegadores e o VS Code dos itens marcados, para o cache deles poder ser limpo"
+                                   Command="{Binding CloseOpenAppsCommand}" Margin="0,0,8,0" />
                         <ui:Button Content="Exportar relatório" Icon="{ui:SymbolIcon Save24}"
                                    ToolTip="Salva em um arquivo de texto a lista do que a última limpeza removeu"
                                    Command="{Binding ExportReportCommand}" />

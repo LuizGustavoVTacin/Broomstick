@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 — 2026-12-13
+- **Limpeza:** botão "Fechar programas abertos" fecha, após confirmação, os navegadores e o VS Code dos itens
+  marcados que estão abertos, para o cache deles poder ser limpo. Primeiro pede para as janelas fecharem
+  (o programa salva a sessão); o que continuar rodando depois de 4 segundos é encerrado à força.
+
 ## 1.1.1 — 2026-12-13
 - **Correção:** o cache de um navegador (Chrome, Edge, Brave, Firefox) ou do VS Code não é mais limpo enquanto o
   programa está aberto. Antes, o navegador aberto ficava com o cache pela metade e os sites seguintes abriam sem

@@ -1,7 +1,7 @@
 # Broomstick
 
 Otimizador de PC pessoal para Windows 10/11, feito só com ferramentas gratuitas (C# / .NET 10 / WPF).
-Versão atual: **1.1.1** — veja o [CHANGELOG](CHANGELOG.md).
+Versão atual: **1.2.0** — veja o [CHANGELOG](CHANGELOG.md).
 
 ## O que faz
 | Aba | Função | Altera o sistema? |
@@ -15,7 +15,7 @@ Versão atual: **1.1.1** — veja o [CHANGELOG](CHANGELOG.md).
 
 ## Princípios
 - **Mostrar antes de agir:** sempre Analisar → Revisar → Confirmar.
-- **Seguro por padrão:** `SafetyGuard` recusa raízes de unidade e pastas do sistema/usuário; junctions não são seguidas; arquivos em uso são pulados; cache de navegador ou do VS Code só é limpo com o programa fechado.
+- **Seguro por padrão:** `SafetyGuard` recusa raízes de unidade e pastas do sistema/usuário; junctions não são seguidas; arquivos em uso são pulados; cache de navegador ou do VS Code só é limpo com o programa fechado (há um botão para fechá-lo, com confirmação).
 - **Reversível quando possível:** desativar um programa de inicialização não apaga a entrada; duplicados vão para a Lixeira.
 - **Opt-in para o que custa refazer:** caches de desenvolvimento e atualizações vêm desmarcados.
 - **Sem placebo:** nada de limpador de Registro nem "liberar RAM" forçado.
@@ -26,7 +26,7 @@ Para gerar o executável único, que roda sem instalar o .NET:
 ```
 powershell -File publish.ps1
 ```
-Saída: `artifacts\Broomstick-1.1.1-win-x64\Broomstick.exe` (~65 MB).
+Saída: `artifacts\Broomstick-1.2.0-win-x64\Broomstick.exe` (~65 MB).
 
 A aba Atualizações precisa do `winget` (vem com o "Instalador de Aplicativo" da Microsoft Store, já incluso no Windows 11).
 Erros inesperados são gravados em `%LocalAppData%\Broomstick\erros.log`.

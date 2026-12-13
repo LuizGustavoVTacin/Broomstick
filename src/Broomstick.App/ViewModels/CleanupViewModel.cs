@@ -22,7 +22,7 @@ public partial class CleanupViewModel : ObservableObject
     public Func<string, bool> Confirm { get; set; } = _ => false;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(CleanCommand), nameof(ExportReportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(CleanCommand), nameof(ExportReportCommand), nameof(CloseOpenAppsCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -77,7 +77,7 @@ public partial class CleanupViewModel : ObservableObject
         selected = selected.Except(open).ToList();
         if (selected.Count == 0)
         {
-            Summary = "Nada foi limpo: feche os programas marcados como abertos e clique em Limpar de novo.";
+            Summary = "Nada foi limpo: os programas estão abertos. Use \"Fechar programas abertos\" e clique em Limpar de novo.";
             return;
         }
 
@@ -130,6 +130,40 @@ public partial class CleanupViewModel : ObservableObject
             }
             IsBusy = false;
         }
+    }
+
+    /// <summary>Fecha à força os programas abertos dos itens marcados, para que o cache deles possa ser limpo.</summary>
+    [RelayCommand(CanExecute = nameof(CanAnalyze))]
+    private async Task CloseOpenAppsAsync()
+    {
+        var open = Items.Where(i => i.IsSelected && _cleaner.IsBlocked(i.Target)).ToList();
+        if (open.Count == 0) { Summary = "Nenhum programa aberto entre os itens marcados."; return; }
+
+        var list = string.Join("\n", open.Select(i => $"• {i.Name}"));
+        if (!Confirm("Fechar à força os programas destes itens?\n\n" + list +
+                     "\n\nTodas as janelas deles serão fechadas. O que não estiver salvo " +
+                     "(formulários em preenchimento, downloads em andamento, arquivos sem salvar) pode ser perdido."))
+            return;
+
+        IsBusy = true;
+        Summary = "Fechando programas...";
+        try
+        {
+            var names = open.SelectMany(i => i.Target.ProcessNames ?? []).ToList();
+            await Task.Run(() => AppCloser.Close(names, TimeSpan.FromSeconds(4)));
+
+            int stillOpen = 0;
+            foreach (var item in open)
+            {
+                bool blocked = _cleaner.IsBlocked(item.Target);
+                if (blocked) stillOpen++;
+                item.Status = blocked ? OpenStatus : "";
+            }
+            Summary = stillOpen == 0
+                ? "Programas fechados. Agora você pode limpar."
+                : $"{stillOpen:N0} programas não puderam ser fechados.";
+        }
+        finally { IsBusy = false; }
     }
 
     [RelayCommand(CanExecute = nameof(CanExportReport))]
