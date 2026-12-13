@@ -28,6 +28,11 @@ powershell -File publish.ps1
 ```
 Saída: `artifacts\Broomstick-1.2.0-win-x64\Broomstick.exe` (~65 MB).
 
+Para criar (ou atualizar) o atalho na Área de Trabalho apontando para essa versão:
+```
+powershell -File tools\criar-atalho.ps1
+```
+
 A aba Atualizações precisa do `winget` (vem com o "Instalador de Aplicativo" da Microsoft Store, já incluso no Windows 11).
 Erros inesperados são gravados em `%LocalAppData%\Broomstick\erros.log`.
 
@@ -37,6 +42,7 @@ src/Broomstick.Core/        lógica (scanners, limpeza, winget) — sem UI
 src/Broomstick.App/         interface WPF (MVVM + WPF-UI), roda como administrador
 tests/Broomstick.Core.Tests testes xUnit (pastas temporárias e executores falsos; nunca o disco real nem o winget)
 tools/make-icon.ps1         gera o ícone do app
+tools/criar-atalho.ps1      cria o atalho na Área de Trabalho
 Directory.Build.props       versão do produto (única fonte)
 ```
 ```
